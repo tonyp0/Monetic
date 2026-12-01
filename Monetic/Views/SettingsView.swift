@@ -2,13 +2,12 @@ import SwiftUI
 
 struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
-    @AppStorage("appAppearance") var appearance: String = "dark"
+    @AppStorage(AppAppearance.storageKey) var appearance: AppAppearance = .system
     @AppStorage("repeatMonthlyBudget") private var repeatMonthlyBudget: Bool = false
     @AppStorage("monthlyBudget") private var monthlyBudget: Double = 0
     @AppStorage("budgetSetMonth") private var budgetSetMonth: String = ""
     @AppStorage("lastMonthlyBudget") private var lastMonthlyBudget: Double = 0
-    // new property
-    @AppStorage("selectedCurrencyCode") private var selectedCurrencyCode: String = ""
+    @AppStorage(Currency.storageKey) private var selectedCurrencyCode: String = ""
 
     var body: some View {
         NavigationStack {
@@ -38,25 +37,25 @@ struct SettingsView: View {
                         .font(Brand.display(16, .semibold))
                         .foregroundStyle(Brand.textPrimary)
                 }
-                ToolbarItem(placement: .topBarTrailing) {
+                PlainToolbarItem(placement: .topBarTrailing) {
                     Button("Done") { dismiss() }
-                        .font(Brand.display(15, .semibold))
-                        .foregroundStyle(Brand.accent)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(Brand.accentText)
                 }
             }
         }
-        .tint(Brand.accent)
+        .tint(Brand.accentText)
     }
 
     // MARK: Appearance
 
     private var appearanceCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Appearance").brandEyebrow()
+            Text("Appearance").brandLabel()
 
             AppearanceSelector(selection: $appearance)
 
-            Text("Monetic is designed for dark mode. Light mode is fully supported if you prefer it.")
+            Text("Matches your iPhone unless you pick Light or Dark.")
                 .font(.caption)
                 .foregroundStyle(Brand.textTertiary)
         }
@@ -68,35 +67,64 @@ struct SettingsView: View {
     
     private var currencyCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Currency").brandEyebrow()
-            
-            
-            Picker("Currency", selection: $selectedCurrencyCode) {
-                Text("Device Default").tag("")
-                Text("USD").tag("USD")
-                Text("EUR").tag("EUR")
-                Text("GBP").tag("GBP")
-                Text("JPY").tag("JPY")
+            Text("Currency").brandLabel()
+
+            NavigationLink {
+                CurrencyPickerView(selection: currencySelection)
+            } label: {
+                HStack(spacing: 10) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(currencySelection.wrappedValue.isEmpty ? "Device Default" : Currency.name(for: Currency.code))
+                            .font(Brand.display(15, .medium))
+                            .foregroundStyle(Brand.textPrimary)
+                        Text("\(Currency.isSelectable(selectedCurrencyCode) ? "" : "\(Currency.name(for: Currency.code)) · ")\(Currency.code) · \(Currency.symbol)")
+                            .font(.caption)
+                            .foregroundStyle(Brand.textSecondary)
+                    }
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Brand.textTertiary)
+                        .accessibilityHidden(true)
+                }
+                .contentShape(Rectangle())
             }
-                      .pickerStyle(.menu)
-                      .tint(Brand.accent)
-            
-            Text(selectedCurrencyCode.isEmpty
-                ? "Amounts follow your device's region."
-                : "Amounts are shown in \(selectedCurrencyCode).")
-                .font(.caption)
-                .foregroundStyle(Brand.textTertiary)
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("Currency, \(currencySelection.wrappedValue.isEmpty ? "Device Default, " : "")\(Currency.name(for: Currency.code))")
+            .accessibilityIdentifier("currencyRow")
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(currencySelection.wrappedValue.isEmpty
+                    ? "Amounts follow your device's region."
+                    : "Amounts are shown in \(Currency.code).")
+                if currencySelection.wrappedValue.isEmpty && Currency.deviceCodeIsUnsupported {
+                    Text("Your region's currency uses three decimal places, which Monetic can't store, so it uses US dollars.")
+                }
+                Text("Changing currency doesn't convert amounts you've already entered.")
+            }
+            .font(.caption)
+            .foregroundStyle(Brand.textTertiary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .brandCard()
     }
     
 
+    /// The stored choice, or "" (Device Default) when it holds a code that's
+    /// no longer offered.
+    private var currencySelection: Binding<String> {
+        Binding(
+            get: { Currency.isSelectable(selectedCurrencyCode) ? selectedCurrencyCode : "" },
+            set: { selectedCurrencyCode = $0 }
+        )
+    }
+
     // MARK: Budget
 
     private var budgetCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Budget").brandEyebrow()
+            Text("Budget").brandLabel()
 
             Toggle(isOn: $repeatMonthlyBudget) {
                 VStack(alignment: .leading, spacing: 3) {
@@ -123,11 +151,11 @@ struct SettingsView: View {
                     HStack {
                         Text("Roll Over Last Month's Budget")
                             .font(Brand.display(15, .medium))
-                            .foregroundStyle(Brand.accent)
+                            .foregroundStyle(Brand.accentText)
                         Spacer()
                         Text(lastMonthlyBudget, format: .currency(code: Currency.code))
                             .font(Brand.number(15, .semibold))
-                            .foregroundStyle(Brand.accent)
+                            .foregroundStyle(Brand.accentText)
                     }
                 }
             }
@@ -144,7 +172,7 @@ struct SettingsView: View {
 
     private var thisMonthCard: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("This Month").brandEyebrow()
+            Text("This month").brandLabel()
 
             row("Current Budget") {
                 Text(monthlyBudget, format: .currency(code: Currency.code))
@@ -183,7 +211,7 @@ struct SettingsView: View {
 
     private var about: some View {
         VStack(spacing: 8) {
-            MoneticWordmark(size: 13)
+            MoneticWordmark()
             if let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String {
                 Text("Version \(version)")
                     .font(.caption2)
@@ -196,58 +224,23 @@ struct SettingsView: View {
 }
 
 // MARK: - Appearance Selector
-/// A segmented control with the brand gradient riding the selection, rather
-/// than the stock grey `.segmented` picker.
+/// System, Light or Dark, on the shared segmented control.
 struct AppearanceSelector: View {
-    @Binding var selection: String
-    @Namespace private var indicator
+    @Binding var selection: AppAppearance
 
-    private let options: [(tag: String, label: String, icon: String)] = [
-        ("dark",   "Dark",   "moon.fill"),
-        ("light",  "Light",  "sun.max.fill"),
-        ("system", "System", "iphone"),
+    private static let options: [(tag: AppAppearance, label: String)] = [
+        (.system, "System"),
+        (.light, "Light"),
+        (.dark, "Dark"),
     ]
 
     var body: some View {
-        HStack(spacing: 4) {
-            ForEach(options, id: \.tag) { option in
-                let isSelected = selection == option.tag
-
-                Button {
-                    withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
-                        selection = option.tag
-                    }
-                } label: {
-                    HStack(spacing: 5) {
-                        Image(systemName: option.icon)
-                            .font(.system(size: 11, weight: .semibold))
-                        Text(option.label)
-                            .font(Brand.display(13, .semibold))
-                    }
-                    .foregroundStyle(isSelected ? Color.white : Brand.textSecondary)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 10)
-                    .background {
-                        if isSelected {
-                            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                .fill(Brand.gradientDiagonal)
-                                .matchedGeometryEffect(id: "appearance", in: indicator)
-                        }
-                    }
-                }
-                .buttonStyle(.plain)
+        BrandSegmented(options: Self.options, selection: $selection) { tag in
+            switch tag {
+            case .system: "iphone"
+            case .light:  "sun.max.fill"
+            case .dark:   "moon.fill"
             }
         }
-        .padding(4)
-        .background(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(Brand.surfaceSunken)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(Brand.hairline, lineWidth: 1)
-        )
     }
 }
-
-

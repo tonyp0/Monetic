@@ -1,11 +1,29 @@
 import SwiftUI
 import SwiftData
 
+/// How the app chooses Light or Dark.
+/// Existing users: anyone who picked Dark or Light has it stored and keeps it.
+/// Anyone who never touched the setting has nothing stored and now follows the
+/// system, so no migration is needed. Unknown stored values also fall back to
+/// system, because @AppStorage uses its default when init(rawValue:) fails.
+enum AppAppearance: String, CaseIterable {
+    case system, light, dark
+
+    static let storageKey = "appAppearance"
+
+    /// `nil` hands the choice to iOS.
+    var colorScheme: ColorScheme? {
+        switch self {
+        case .system: nil
+        case .light:  .light
+        case .dark:   .dark
+        }
+    }
+}
+
 @main
 struct MoneticApp: App {
-    // Dark is the mode the brand is designed for, so it's the default for
-    // anyone who hasn't explicitly chosen otherwise.
-    @AppStorage("appAppearance") var appearance: String = "dark"
+    @AppStorage(AppAppearance.storageKey) var appearance: AppAppearance = .system
 
     private let store: Result<ModelContainer, Error>
 
@@ -13,43 +31,47 @@ struct MoneticApp: App {
         store = Self.loadStore()
     }
 
-    var preferredScheme: ColorScheme? {
-        switch appearance {
-        case "light": return .light
-        case "dark":  return .dark
-        default:      return nil
-        }
-    }
-
     var body: some Scene {
         WindowGroup {
             switch store {
             case .success(let container):
-                ContentView()
-                    .preferredColorScheme(preferredScheme)
-                    .tint(Brand.accent)
+                RootView()
+                    .preferredColorScheme(appearance.colorScheme)
+                    .tint(Brand.accentText)
                     .modelContainer(container)
             case .failure(let error):
                 StoreUnavailableView(error: error)
-                    .preferredColorScheme(preferredScheme)
-                    .tint(Brand.accent)
+                    .preferredColorScheme(appearance.colorScheme)
+                    .tint(Brand.accentText)
             }
         }
     }
 
+    /// Every model the app stores. Adding a model here is a lightweight
+    /// migration — `StoreMigrationTests` proves an older store still opens.
+    static let schema = Schema([
+        BudgetCategory.self,
+        Transaction.self,
+        Trip.self,
+        SavingsContribution.self
+    ])
+
     private static func loadStore() -> Result<ModelContainer, Error> {
-        let schema = Schema([
-            BudgetCategory.self,
-            Transaction.self
-        ])
+        let schema = Self.schema
 
         #if DEBUG
         // Automated tests launch with -UITesting so every run starts from an
         // empty, throwaway store and first-launch settings, never real data.
-        if ProcessInfo.processInfo.arguments.contains("-UITesting") {
+        let arguments = ProcessInfo.processInfo.arguments
+        if arguments.contains("-UITesting") {
             resetSettingsForTesting()
             let inMemory = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
-            return Result { try ModelContainer(for: schema, configurations: [inMemory]) }
+            let result = Result { try ModelContainer(for: schema, configurations: [inMemory]) }
+            // Screenshot runs start from a lived-in month instead of onboarding.
+            if arguments.contains("-SeedDemoData"), case .success(let container) = result {
+                DemoData.seed(into: container.mainContext)
+            }
+            return result
         }
         #endif
 
@@ -84,7 +106,7 @@ struct MoneticApp: App {
             "repeatMonthlyBudget",
             "lastMonthlyBudget",
             "selectedCurrencyCode",
-            "appAppearance",
+            AppAppearance.storageKey,
         ]
         for key in keys {
             UserDefaults.standard.removeObject(forKey: key)

@@ -4,6 +4,8 @@ import SwiftData
 struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \BudgetCategory.sortOrder) private var categories: [BudgetCategory]
+    @Query private var trips: [Trip]
+    @State private var savingsTrip: Trip?
     @State private var selectedCategory: BudgetCategory?
     @State private var showingAddCategory = false
     @State private var showingAddTransaction = false
@@ -17,7 +19,12 @@ struct ContentView: View {
     @AppStorage("repeatMonthlyBudget") private var repeatMonthlyBudget: Bool = false
     @AppStorage("lastMonthlyBudget") private var lastMonthlyBudget: Double = 0
 
-    init() {}
+    /// Opens a trip on the Trips tab.
+    var onOpenTrip: (UUID) -> Void = { _ in }
+
+    init(onOpenTrip: @escaping (UUID) -> Void = { _ in }) {
+        self.onOpenTrip = onOpenTrip
+    }
 
     var body: some View {
         // Computed once per render and threaded through instead of letting
@@ -30,10 +37,12 @@ struct ContentView: View {
             uniqueKeysWithValues: categories.map { ($0.id, $0.monthlySpending()) }
         )
         let totalSpent = categorySpending.values.reduce(0, +)
-        let remaining = monthlyBudget - totalSpent
+        // Money put aside for trips this month comes out of the budget too.
+        let setAside = Trip.setAside(in: trips, monthOf: Date(), currencyCode: Currency.code)
+        let remaining = monthlyBudget - totalSpent - setAside
         // Unclamped on purpose — the ring needs to know it has been *passed*,
         // not just that it's full.
-        let ratio = monthlyBudget > 0 ? totalSpent / monthlyBudget : 0
+        let ratio = monthlyBudget > 0 ? (totalSpent + setAside) / monthlyBudget : 0
         let hasSpending = categorySpending.values.contains { $0 > 0 }
 
         NavigationStack {
@@ -45,6 +54,7 @@ struct ContentView: View {
                         BudgetHeroCard(
                             monthlyBudget: monthlyBudget,
                             totalSpent: totalSpent,
+                            setAside: setAside,
                             remaining: remaining,
                             ratio: ratio,
                             onSetBudget: {
@@ -54,6 +64,17 @@ struct ContentView: View {
                         )
                         .padding(.top, 4)
                         .padding(.bottom, 10)
+
+                        if let next = UpcomingTripCard.pick(from: trips, asOf: Date()) {
+                            UpcomingTripCard(
+                                trip: next.trip,
+                                plan: next.trip.savingsPlan(asOf: Date(), monthlyBudget: monthlyBudget),
+                                moreCount: next.more,
+                                onOpen: { onOpenTrip(next.trip.id) },
+                                onAdd: { savingsTrip = next.trip }
+                            )
+                            .padding(.bottom, 10)
+                        }
 
                         if hasSpending {
                             chartsSection(spendingByCategory: categorySpending)
@@ -67,7 +88,7 @@ struct ContentView: View {
                                     Text("Add")
                                         .font(Brand.display(13, .semibold))
                                 }
-                                .foregroundStyle(Brand.accent)
+                                .foregroundStyle(Brand.accentText)
                                 .padding(.horizontal, 11)
                                 .padding(.vertical, 6)
                                 .background(
@@ -115,25 +136,26 @@ struct ContentView: View {
                 ToolbarItem(placement: .principal) {
                     MoneticWordmark()
                 }
-                ToolbarItem(placement: .topBarLeading) {
+                PlainToolbarItem(placement: .topBarLeading) {
                     Button(action: { showingSettings = true }) {
                         Image(systemName: "gearshape")
-                            .foregroundStyle(Brand.textSecondary)
+                            .foregroundStyle(Brand.accentText)
                     }
                     .accessibilityIdentifier("settingsButton")
                 }
-                ToolbarItemGroup(placement: .topBarTrailing) {
-                    EditButton()
-                        .font(Brand.display(15, .medium))
-                    Button(action: { showingAddTransaction = true }) {
-                        Image(systemName: "plus.circle.fill")
-                            .font(.system(size: 20))
-                            .foregroundStyle(Brand.accent)
+                PlainToolbarItem(placement: .topBarTrailing) {
+                    HStack(spacing: Brand.Space.l) {
+                        EditButton()
+                        Button(action: { showingAddTransaction = true }) {
+                            Image(systemName: "plus.circle.fill")
+                                .font(.system(size: 20))
+                                .foregroundStyle(Brand.accentText)
+                        }
+                        .accessibilityIdentifier("addTransactionButton")
                     }
-                    .accessibilityIdentifier("addTransactionButton")
                 }
             }
-            .tint(Brand.accent)
+            .tint(Brand.accentText)
             .sheet(isPresented: $showingSetBudget) {
                 SetBudgetView(
                     monthlyBudget: $monthlyBudget,
@@ -155,6 +177,9 @@ struct ContentView: View {
             }
             .sheet(item: $selectedCategory) { category in
                 CategoryDetailView(category: category)
+            }
+            .sheet(item: $savingsTrip) { trip in
+                AddContributionView(trip: trip)
             }
             .fullScreenCover(isPresented: Binding(
                 get: { !hasCompletedOnboarding },
@@ -261,28 +286,16 @@ struct ContentView: View {
     }
 }
 
-// MARK: - List row styling
-/// The home screen is a `List` so that swipe-to-delete and drag-to-reorder keep
-/// working; these modifiers strip the stock chrome so it doesn't look like one.
-private extension View {
-    func brandListRow(vertical: CGFloat = 0) -> some View {
-        self
-            .listRowBackground(Color.clear)
-            .listRowSeparator(.hidden)
-            .listRowInsets(EdgeInsets(
-                top: vertical,
-                leading: Brand.Space.gutter,
-                bottom: vertical,
-                trailing: Brand.Space.gutter
-            ))
-    }
-}
-
 // MARK: - Budget Hero
 
 struct BudgetHeroCard: View {
+    /// Read through `currency` so the card redraws when Settings changes it.
+    @AppStorage(Currency.storageKey) private var storedCurrency = ""
+    private var currency: String { Currency.code(stored: storedCurrency) }
     let monthlyBudget: Double
     let totalSpent: Double
+    /// Put aside for trips this month; shown as its own stat when there is any.
+    var setAside: Double = 0
     let remaining: Double
     let ratio: Double
     let onSetBudget: () -> Void
@@ -292,7 +305,7 @@ struct BudgetHeroCard: View {
     var body: some View {
         VStack(spacing: 20) {
             HStack {
-                Text(MonthKey.displayName()).brandEyebrow()
+                Text(MonthKey.displayName()).brandLabel()
                 Spacer()
                 if monthlyBudget > 0 {
                     Button(action: onSetBudget) {
@@ -318,11 +331,11 @@ struct BudgetHeroCard: View {
     }
 
     private var ring: some View {
-        BudgetRing(percentage: ratio, lineWidth: 15) {
+        ProgressRing(percentage: ratio, lineWidth: 15, tone: .budget) {
             VStack(spacing: 3) {
-                Text(isOver ? "Over by" : "Remaining").brandEyebrow()
+                if isOver { Text("Over by").brandLabel() }
 
-                Text(abs(remaining), format: .currency(code: Currency.code))
+                Text(abs(remaining), format: .currency(code: currency))
                     .font(Brand.number(34))
                     .foregroundStyle(isOver ? Brand.danger : Brand.textPrimary)
                     .minimumScaleFactor(0.5)
@@ -342,6 +355,17 @@ struct BudgetHeroCard: View {
         HStack(spacing: 0) {
             stat(label: "Spent", value: totalSpent, tint: Brand.textPrimary)
 
+            if setAside > 0 {
+                Rectangle()
+                    .fill(Brand.hairline)
+                    .frame(width: 1, height: 30)
+
+                stat(label: "Trips", value: setAside, tint: Brand.textPrimary)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel("Put aside for trips")
+                    .accessibilityValue(setAside.formatted(.currency(code: currency)))
+            }
+
             Rectangle()
                 .fill(Brand.hairline)
                 .frame(width: 1, height: 30)
@@ -352,8 +376,8 @@ struct BudgetHeroCard: View {
 
     private func stat(label: String, value: Double, tint: Color) -> some View {
         VStack(spacing: 4) {
-            Text(label).brandEyebrow()
-            Text(value, format: .currency(code: Currency.code))
+            Text(label).brandLabel()
+            Text(value, format: .currency(code: currency))
                 .accessibilityIdentifier("\(label.lowercased())Total")
                 .font(Brand.number(17, .semibold))
                 .foregroundStyle(tint)
@@ -375,7 +399,7 @@ struct BudgetHeroCard: View {
                 .multilineTextAlignment(.center)
 
             Button("Set Monthly Budget", action: onSetBudget)
-                .buttonStyle(GradientButtonStyle())
+                .buttonStyle(PrimaryButtonStyle())
                 .padding(.top, 2)
         }
         .padding(.vertical, 8)
@@ -385,6 +409,9 @@ struct BudgetHeroCard: View {
 // MARK: - Group Card
 
 struct GroupCard: View {
+    /// Read through `currency` so the card redraws when Settings changes it.
+    @AppStorage(Currency.storageKey) private var storedCurrency = ""
+    private var currency: String { Currency.code(stored: storedCurrency) }
     let category: BudgetCategory
     // Computed once by the caller and passed in — `category.monthlySpending()`
     // rescans every transaction, so each row calling it independently turns an
@@ -406,7 +433,7 @@ struct GroupCard: View {
                     .lineLimit(1)
 
                 if hasLimit {
-                    Text("of \(category.monthlyBudget, format: .currency(code: Currency.code))")
+                    Text("of \(category.monthlyBudget, format: .currency(code: currency))")
                         .font(.caption)
                         .foregroundStyle(isOver ? Brand.danger : Brand.textTertiary)
 
@@ -424,7 +451,7 @@ struct GroupCard: View {
 
             Spacer(minLength: 8)
 
-            Text(spent, format: .currency(code: Currency.code))
+            Text(spent, format: .currency(code: currency))
                 .font(Brand.number(16, .semibold))
                 .foregroundStyle(isOver ? Brand.danger : (spent > 0 ? Brand.textPrimary : Brand.textTertiary))
 
@@ -458,7 +485,7 @@ struct NoGroupsCard: View {
                 .overlay(
                     Image(systemName: "square.grid.2x2")
                         .font(.system(size: 22, weight: .medium))
-                        .foregroundStyle(Brand.accent)
+                        .foregroundStyle(Brand.accentText)
                 )
 
             Text("No groups yet")
@@ -471,7 +498,7 @@ struct NoGroupsCard: View {
                 .multilineTextAlignment(.center)
 
             Button("Add Your First Group", action: onAdd)
-                .buttonStyle(GradientButtonStyle())
+                .buttonStyle(PrimaryButtonStyle())
                 .padding(.top, 4)
         }
         .frame(maxWidth: .infinity)

@@ -7,12 +7,19 @@ import Testing
 /// store and its own fixed dates, so nothing depends on today, the device
 /// locale, or data left behind by a previous run.
 enum TestSupport {
-    /// A fresh, empty, in-memory store. Never touches the on-disk database.
+    /// A fresh, empty, in-memory store with the app's full schema. Never
+    /// touches the on-disk database.
     static func makeContainer() throws -> ModelContainer {
         try ModelContainer(
-            for: BudgetCategory.self, Transaction.self,
-            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+            for: MoneticApp.schema,
+            configurations: [ModelConfiguration(isStoredInMemoryOnly: true)]
         )
+    }
+
+    /// The small hand-written per diem dataset in `Fixtures/`, so estimator
+    /// tests don't change when the real data is regenerated.
+    static func fixtureCostData() throws -> CostDataStore {
+        try CostDataStore(bundle: Bundle(for: FixtureBundleToken.self), resource: "cost-data-fixture")
     }
 
     /// A fixed date in the current calendar — the same calendar the spending
@@ -99,6 +106,9 @@ enum TestSupport {
         return transaction
     }
 }
+
+/// Anchors `Bundle(for:)` to the test bundle.
+final class FixtureBundleToken {}
 
 /// One spending group to run the "add expense" tests against: either one of
 /// the onboarding starters or a group the user made themselves.
