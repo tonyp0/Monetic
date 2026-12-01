@@ -20,7 +20,8 @@ concurrency:
 jobs:
   unit-tests:
     name: Unit tests
-    runs-on: macos-15
+    # Needs Xcode 26+: the app icon is an Icon Composer .icon and some views use iOS 26 APIs.
+    runs-on: macos-26
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
