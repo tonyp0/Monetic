@@ -102,7 +102,8 @@ struct SystemTripIntentExtractor: TripIntentExtracting {
         let response = try await session.respond(
             to: "Today is \(Self.todayText(today, calendar: calendar)).\n\nTrip description: \(text)",
             generating: TripIntent.Generated.self,
-            options: GenerationOptions(samplingMode: .greedy)
+            // `sampling:` is deprecated in the iOS 27 SDK but is the only label the iOS 26 SDK (CI's Xcode 26) has.
+            options: GenerationOptions(sampling: .greedy)
         )
         return TripIntent(response.content)
     }
