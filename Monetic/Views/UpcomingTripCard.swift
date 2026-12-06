@@ -5,6 +5,9 @@ import SwiftUI
 struct UpcomingTripCard: View {
     let trip: Trip
     let plan: SavingsPlan
+    /// The last 7 days of spending in terms of the trip, when there's a
+    /// budget to measure it against.
+    var pulse: TripPulse? = nil
     /// Other upcoming trips after this one.
     let moreCount: Int
     let onOpen: () -> Void
@@ -13,6 +16,52 @@ struct UpcomingTripCard: View {
     private var code: String { trip.totalCurrencyCode }
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 11) {
+            summary
+            if let pulse {
+                Rectangle().fill(Brand.hairline).frame(height: 1)
+                pulseRow(pulse)
+            }
+        }
+        .padding(.vertical, 13)
+        .padding(.horizontal, 14)
+        .background(
+            RoundedRectangle(cornerRadius: Brand.Radius.row, style: .continuous)
+                .fill(Brand.surface)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: Brand.Radius.row, style: .continuous)
+                .strokeBorder(Brand.hairline, lineWidth: 1)
+        )
+        .contentShape(Rectangle())
+        .onTapGesture(perform: onOpen)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("dashboardTripCard")
+    }
+
+    private func pulseRow(_ pulse: TripPulse) -> some View {
+        let tint = pulse.isSlipping ? Brand.warning : Brand.positive
+        return HStack(alignment: .top, spacing: 10) {
+            Image(systemName: pulse.isSlipping ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(tint)
+                .frame(width: 20)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(pulse.headline(tripName: trip.name))
+                    .font(Brand.display(13, .semibold))
+                    .foregroundStyle(pulse.isSlipping ? tint : Brand.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(pulse.detail(currencyCode: code))
+                    .font(.caption)
+                    .foregroundStyle(Brand.textSecondary)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("dashboardTripPulse")
+    }
+
+    private var summary: some View {
         HStack(spacing: 14) {
             ProgressRing(percentage: plan.progress, lineWidth: 6, tone: .goal) {
                 Image(systemName: "airplane")
@@ -56,20 +105,6 @@ struct UpcomingTripCard: View {
             .accessibilityLabel("Add to savings for \(trip.name)")
             .accessibilityIdentifier("dashboardAddSavingsButton")
         }
-        .padding(.vertical, 13)
-        .padding(.horizontal, 14)
-        .background(
-            RoundedRectangle(cornerRadius: Brand.Radius.row, style: .continuous)
-                .fill(Brand.surface)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: Brand.Radius.row, style: .continuous)
-                .strokeBorder(Brand.hairline, lineWidth: 1)
-        )
-        .contentShape(Rectangle())
-        .onTapGesture(perform: onOpen)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("dashboardTripCard")
     }
 
     private var periodText: String {

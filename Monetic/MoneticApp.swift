@@ -71,6 +71,11 @@ struct MoneticApp: App {
             if arguments.contains("-SeedDemoData"), case .success(let container) = result {
                 DemoData.seed(into: container.mainContext)
             }
+            // The bank sync demo: a budget, starter groups and a trip, with no
+            // expenses yet, ready for Settings → Bank → Connect Demo Bank.
+            if arguments.contains("-SeedDemoTrip"), case .success(let container) = result {
+                DemoData.seedTripDemo(into: container.mainContext)
+            }
             return result
         }
         #endif
@@ -107,7 +112,7 @@ struct MoneticApp: App {
             "lastMonthlyBudget",
             "selectedCurrencyCode",
             AppAppearance.storageKey,
-        ]
+        ] + BankConnection.storageKeys
         for key in keys {
             UserDefaults.standard.removeObject(forKey: key)
         }

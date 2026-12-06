@@ -64,7 +64,7 @@ The app targets iOS 17.0+. The "Describe your trip" assistant needs iOS 26+ on a
 - Use a fresh in-memory store (`TestSupport.makeContainer()`) and fixed dates (`TestSupport.date(2026, 3, 14)`). Never depend on today's date or the device locale.
 - Add every new test file to its target in Xcode. The project doesn't use synchronized folders.
 - If a test finds a bug you aren't fixing yet, wrap the expectation in `withKnownIssue("…")` so the suite stays green and the bug stays visible.
-- UI tests launch the app with `-UITesting YES` (Debug builds only). The app then starts with an empty in-memory store and first-launch settings. Add `-SeedDemoData YES` for a month of sample expenses.
+- UI tests launch the app with `-UITesting YES` (Debug builds only). The app then starts with an empty in-memory store and first-launch settings. Add `-SeedDemoData YES` for a month of sample expenses. Add `-SeedDemoTrip YES` instead for the bank sync demo: a budget and an upcoming trip with no expenses, ready for Settings → Bank → Connect Demo Bank.
 
 ## Refreshing the cost data
 

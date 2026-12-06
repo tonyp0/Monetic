@@ -63,6 +63,13 @@ Monetic is not an in-trip spending tracker, a bill splitter (Splitwise works fin
 - An explicit new-month prompt to roll last month's budget forward or set a new one.
 - Any common currency, Light and Dark mode, and no account.
 
+### 🏦 Bank sync (demo)
+
+- Connect a bank in Settings and purchases come in on their own, sorted into your groups. Pending charges update when they settle, and expenses you already typed in are matched instead of counted twice.
+- The trip card turns your last 7 days of spending into trip terms: "could push Spring Break back 12 days", or on pace.
+- Transfers into savings are offered as trip contributions, and only count if you say so.
+- Today this runs on a built-in demo bank (`Monetic/Bank/DemoBank.swift`), so it works with no account. Real banks will plug in through Teller behind the same `BankDataSource` interface; secrets will never be committed to this repo.
+
 ## Built different
 
 - **The trip goal and the everyday budget are connected.** Savings count against the month you save in, so the dashboard shows what you really have left.
@@ -120,6 +127,7 @@ The look is a "travel notebook": warm paper, dark ink and one amber accent, with
 - [x] Savings plans checked against the monthly budget
 - [x] Share a trip with friends by link
 - [x] On-device "Describe your trip" assistant
+- [ ] Real bank connections through Teller (the demo bank and the import are built)
 - [ ] Live sync for group trips, so changes reach everyone who joined (designed, not built)
 - [ ] Seasonal lodging prices for popular destinations (pipeline built in `scripts/research-seasonality/`, no destinations approved yet)
 - [ ] App Store launch

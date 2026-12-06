@@ -66,9 +66,11 @@ struct ContentView: View {
                         .padding(.bottom, 10)
 
                         if let next = UpcomingTripCard.pick(from: trips, asOf: Date()) {
+                            let plan = next.trip.savingsPlan(asOf: Date(), monthlyBudget: monthlyBudget)
                             UpcomingTripCard(
                                 trip: next.trip,
-                                plan: next.trip.savingsPlan(asOf: Date(), monthlyBudget: monthlyBudget),
+                                plan: plan,
+                                pulse: tripPulse(for: plan),
                                 moreCount: next.more,
                                 onOpen: { onOpenTrip(next.trip.id) },
                                 onAdd: { savingsTrip = next.trip }
@@ -232,6 +234,17 @@ struct ContentView: View {
             SpendingChartsView(categories: categories, spendingByCategory: spendingByCategory)
                 .transition(.opacity.combined(with: .move(edge: .top)))
         }
+    }
+
+    /// The last 7 days of spending measured against the trip's savings plan.
+    private func tripPulse(for plan: SavingsPlan) -> TripPulse? {
+        let spending = TripPulse.spending(categories.flatMap(\.transactions), asOf: Date())
+        return TripPulse.make(
+            plan: plan,
+            monthlyBudget: monthlyBudget,
+            fixedMonthlyBills: spending.fixedThisMonth,
+            spentLast7Days: spending.last7Days
+        )
     }
 
     private func deleteCategory(_ category: BudgetCategory) {

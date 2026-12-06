@@ -18,6 +18,7 @@ struct SettingsView: View {
                     VStack(spacing: Brand.Space.stack) {
                         appearanceCard
                         currencyCard
+                        bankCard
                         budgetCard
                         if monthlyBudget > 0 {
                             thisMonthCard
@@ -118,6 +119,44 @@ struct SettingsView: View {
             get: { Currency.isSelectable(selectedCurrencyCode) ? selectedCurrencyCode : "" },
             set: { selectedCurrencyCode = $0 }
         )
+    }
+
+    // MARK: Bank
+
+    private var bankCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Bank").brandLabel()
+
+            NavigationLink {
+                BankConnectionView()
+            } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: "building.columns")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(Brand.accentText)
+                        .frame(width: 22)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Connect Your Bank")
+                            .font(Brand.display(15, .medium))
+                            .foregroundStyle(Brand.textPrimary)
+                        Text("Import purchases and see how they affect your trip")
+                            .font(.caption)
+                            .foregroundStyle(Brand.textSecondary)
+                    }
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Brand.textTertiary)
+                        .accessibilityHidden(true)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("bankRow")
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .brandCard()
     }
 
     // MARK: Budget

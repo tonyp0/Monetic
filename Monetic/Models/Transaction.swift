@@ -12,6 +12,27 @@ final class Transaction: Identifiable {
     var recurringFrequency: String   // "monthly" | "yearly" | "" if not recurring
     var createdAt: Date
 
+    // MARK: Bank import
+    // All defaulted, so adding them is a lightweight migration and every
+    // expense entered by hand keeps working unchanged.
+
+    /// `Source` raw value: typed in, or imported from a connected bank.
+    var source: String = Source.manual.rawValue
+    /// The bank's own ID for this purchase, so a sync never imports it twice.
+    /// nil for manual expenses.
+    var externalID: String? = nil
+    /// The merchant as the bank reports it ("Chipotle").
+    var merchantName: String? = nil
+    /// Authorized but not settled yet. The amount can still change, or the
+    /// charge can disappear.
+    var isPending: Bool = false
+
+    enum Source: String {
+        case manual, bank
+    }
+
+    var isFromBank: Bool { source == Source.bank.rawValue }
+
     init(
         id: UUID = UUID(),
         amount: Double,

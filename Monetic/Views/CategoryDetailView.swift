@@ -238,11 +238,23 @@ struct TransactionRow: View {
                             )
                             .foregroundStyle(Brand.accentText)
                     }
+
+                    if transaction.isPending {
+                        StatusChip(title: "Pending", color: Brand.warning)
+                            .accessibilityIdentifier("transactionPendingChip")
+                    }
                 }
 
-                Text(transaction.date, style: .date)
-                    .font(.caption)
-                    .foregroundStyle(Brand.textTertiary)
+                HStack(spacing: 5) {
+                    if transaction.externalID != nil {
+                        Image(systemName: "building.columns")
+                            .font(.system(size: 10, weight: .semibold))
+                            .accessibilityLabel("From your bank")
+                    }
+                    Text(transaction.date, style: .date)
+                }
+                .font(.caption)
+                .foregroundStyle(Brand.textTertiary)
             }
 
             Spacer(minLength: 8)

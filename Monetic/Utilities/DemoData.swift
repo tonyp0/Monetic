@@ -74,5 +74,41 @@ enum DemoData {
 
         try? context.save()
     }
+
+    // MARK: Bank sync demo
+
+    /// The bank sync demo's monthly budget.
+    static let tripDemoBudget: Double = 900
+
+    /// For `-UITesting YES -SeedDemoTrip YES`: the onboarding groups, a
+    /// $900 budget, and a $600 trip ten weeks out, planned four weeks ago
+    /// with nothing saved yet. No expenses either, so the trip card starts
+    /// on pace; connecting the demo bank shows what real spending does to
+    /// it, and its Friday transfers to savings can fill the trip up.
+    @MainActor
+    static func seedTripDemo(into context: ModelContext, now: Date = Date()) {
+        let defaults = UserDefaults.standard
+        defaults.set(true, forKey: "hasCompletedOnboarding")
+        defaults.set(tripDemoBudget, forKey: "monthlyBudget")
+        defaults.set(MonthKey.key(), forKey: "budgetSetMonth")
+
+        OnboardingView.insertStarterGroups(named: groupNames, into: context)
+        try? context.save()
+
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: now)
+        let day = { (offset: Int) in calendar.date(byAdding: .day, value: offset, to: today) ?? today }
+        let trip = Trip(
+            name: "Spring Break",
+            destination: "Cancún, Mexico",
+            startDate: day(70),
+            endDate: day(76),
+            travelers: 1,
+            estimatedTotal: 600,
+            createdAt: day(-28)
+        )
+        context.insert(trip)
+        try? context.save()
+    }
 }
 #endif

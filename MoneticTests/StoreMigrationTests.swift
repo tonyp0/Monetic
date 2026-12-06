@@ -171,6 +171,87 @@ struct StoreMigrationTests {
         #expect(reopened.flightsTotal == 800)
         #expect(reopened.totalSaved == 150)
     }
+
+    @Test("A store saved before bank sync opens with every expense marked as typed in")
+    func preBankSyncExpensesMigrate() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("StoreMigrationTests-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let storeURL = directory.appendingPathComponent("default.store")
+
+        let old = Schema([PreBankSync.BudgetCategory.self, PreBankSync.Transaction.self, Trip.self, SavingsContribution.self])
+        let groupID = UUID()
+        do {
+            let container = try ModelContainer(for: old, configurations: [ModelConfiguration(schema: old, url: storeURL)])
+            let context = ModelContext(container)
+            let group = PreBankSync.BudgetCategory(id: groupID, name: "Food & Dining")
+            context.insert(group)
+            try context.save()
+            context.insert(PreBankSync.Transaction(amount: 12.5, date: march, notes: "Lunch", category: group))
+            try context.save()
+        }
+
+        let container = try ModelContainer(
+            for: MoneticApp.schema,
+            configurations: [ModelConfiguration(schema: MoneticApp.schema, url: storeURL)]
+        )
+        let context = ModelContext(container)
+        let expense = try #require(try context.fetch(FetchDescriptor<Transaction>()).first)
+        #expect(expense.amount == 12.5)
+        #expect(expense.notes == "Lunch")
+        #expect(expense.category?.id == groupID)
+        #expect(expense.source == "manual")
+        #expect(!expense.isFromBank)
+        #expect(expense.externalID == nil)
+        #expect(expense.merchantName == nil)
+        #expect(!expense.isPending)
+    }
+}
+
+/// `BudgetCategory` and `Transaction` as they were stored before bank sync
+/// added `source`, `externalID`, `merchantName` and `isPending`.
+enum PreBankSync {
+    @Model
+    final class BudgetCategory {
+        @Attribute(.unique) var id: UUID
+        var name: String
+        var color: String = "blue"
+        var icon: String = "tag"
+        var budgetLimit: Double = 0
+        var monthlyBudget: Double = 0
+        var monthlyResetDate: Date = Date()
+        var isDefault: Bool = false
+        var sortOrder: Int = 0
+        @Relationship(deleteRule: .cascade, inverse: \Transaction.category)
+        var transactions: [Transaction] = []
+        var createdAt: Date = Date()
+
+        init(id: UUID, name: String) {
+            self.id = id
+            self.name = name
+        }
+    }
+
+    @Model
+    final class Transaction {
+        @Attribute(.unique) var id: UUID
+        var amount: Double
+        var date: Date
+        var notes: String
+        var category: BudgetCategory?
+        var isRecurring: Bool = false
+        var recurringFrequency: String = ""
+        var createdAt: Date = Date()
+
+        init(amount: Double, date: Date, notes: String, category: BudgetCategory) {
+            self.id = UUID()
+            self.amount = amount
+            self.date = date
+            self.notes = notes
+            self.category = category
+        }
+    }
 }
 
 /// `Trip` exactly as the first Trips release (prompt 1) stored it. SwiftData

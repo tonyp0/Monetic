@@ -87,6 +87,14 @@
 		57F2534A8CED9035966DDB06 /* SeasonalIndexTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E99D1C898008CF9F33744D5 /* SeasonalIndexTests.swift */; };
 		6885AEECFD2C4026097116C4 /* cost-data-seasonal-fixture.json in Resources */ = {isa = PBXBuildFile; fileRef = 0D3617310FF16962C98C311B /* cost-data-seasonal-fixture.json */; };
 		8E7CAAAC393FAF6A2C891AA8 /* CurrencyPickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1F7BEE8B70DC36CD45CA46B /* CurrencyPickerView.swift */; };
+		E8CF2FAB845C690889E9EB55 /* BankDataSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDEA7F71392D5EED03B72B20 /* BankDataSource.swift */; };
+		5000714DA1EFB9676B75B160 /* DemoBank.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C4887A0205276ACD919D4B5 /* DemoBank.swift */; };
+		5B7EB6F6C9C52789FB96D342 /* BankImporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C813CB506322720852B3D46 /* BankImporter.swift */; };
+		92AAAFE74D76E50BD1200B48 /* BankConnection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D9A539D4C283C5AD22B28C7 /* BankConnection.swift */; };
+		318EB1692DB5C4F31668199E /* TripPulse.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79A5C0EB4A044980190E722E /* TripPulse.swift */; };
+		0D7A07C289BAC1B95CEB4156 /* BankConnectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FD8FD97C9CD656114EFD8B5 /* BankConnectionView.swift */; };
+		6BF150878D7FEA2A41F11D92 /* BankImporterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D9AEDD19370E091CC26E034 /* BankImporterTests.swift */; };
+		54BE7564E5E962AA96AFA32D /* TripPulseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C521A9C5F8EF4D92BAC8160 /* TripPulseTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -191,6 +199,14 @@
 		4E99D1C898008CF9F33744D5 /* SeasonalIndexTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeasonalIndexTests.swift; sourceTree = "<group>"; };
 		0D3617310FF16962C98C311B /* cost-data-seasonal-fixture.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = cost-data-seasonal-fixture.json; sourceTree = "<group>"; };
 		E1F7BEE8B70DC36CD45CA46B /* CurrencyPickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurrencyPickerView.swift; sourceTree = "<group>"; };
+		DDEA7F71392D5EED03B72B20 /* BankDataSource.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BankDataSource.swift; sourceTree = "<group>"; };
+		6C4887A0205276ACD919D4B5 /* DemoBank.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoBank.swift; sourceTree = "<group>"; };
+		8C813CB506322720852B3D46 /* BankImporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BankImporter.swift; sourceTree = "<group>"; };
+		0D9A539D4C283C5AD22B28C7 /* BankConnection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BankConnection.swift; sourceTree = "<group>"; };
+		79A5C0EB4A044980190E722E /* TripPulse.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripPulse.swift; sourceTree = "<group>"; };
+		6FD8FD97C9CD656114EFD8B5 /* BankConnectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BankConnectionView.swift; sourceTree = "<group>"; };
+		6D9AEDD19370E091CC26E034 /* BankImporterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BankImporterTests.swift; sourceTree = "<group>"; };
+		8C521A9C5F8EF4D92BAC8160 /* TripPulseTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripPulseTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -246,6 +262,8 @@
 				97FA119A2C0D3CE1DFC2544A /* EstimateAccuracyTests.swift */,
 				A6AEBD5BBF40E2198A64C68B /* TripIntentEvalTests.swift */,
 				93CBB9C8330578670F9F1871 /* trip-intent-cases.json */,
+				6D9AEDD19370E091CC26E034 /* BankImporterTests.swift */,
+				8C521A9C5F8EF4D92BAC8160 /* TripPulseTests.swift */,
 			);
 			path = MoneticTests;
 			sourceTree = "<group>";
@@ -286,6 +304,7 @@
 				B1000013 /* PrivacyInfo.xcprivacy */,
 				E8BEA597F258BFAEDBC62958 /* Trips */,
 				B19F0DDFDA5D982CEE2270D1 /* Info.plist */,
+				7D95A8F9DA2DF1BEFC9331DA /* Bank */,
 			);
 			path = Monetic;
 			sourceTree = "<group>";
@@ -340,6 +359,7 @@
 				DCB27D4F63788F72252E9160 /* UpcomingTripCard.swift */,
 				03A17EA3EB37360F1B3DF687 /* JoinTripView.swift */,
 				3A0A3448B78EA0DA952AAE6F /* TripActualsViews.swift */,
+				6FD8FD97C9CD656114EFD8B5 /* BankConnectionView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -400,8 +420,20 @@
 				A21D40F74060891C1337BCF8 /* TripShareImport.swift */,
 				E91B72D6B3D3B0ED74132FED /* TripIntent.swift */,
 				B05A2EEB04D0D510149B8457 /* TripAssistant.swift */,
+				79A5C0EB4A044980190E722E /* TripPulse.swift */,
 			);
 			path = Trips;
+			sourceTree = "<group>";
+		};
+		7D95A8F9DA2DF1BEFC9331DA /* Bank */ = {
+			isa = PBXGroup;
+			children = (
+				DDEA7F71392D5EED03B72B20 /* BankDataSource.swift */,
+				6C4887A0205276ACD919D4B5 /* DemoBank.swift */,
+				8C813CB506322720852B3D46 /* BankImporter.swift */,
+				0D9A539D4C283C5AD22B28C7 /* BankConnection.swift */,
+			);
+			path = Bank;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -554,6 +586,8 @@
 				DC5EF5D11D97D25F68B3CD7E /* TripAssistantTests.swift in Sources */,
 				9EB230632B9301EF6D1F27D0 /* EstimateAccuracyTests.swift in Sources */,
 				6BC84310E3D1376C75EFE657 /* TripIntentEvalTests.swift in Sources */,
+				6BF150878D7FEA2A41F11D92 /* BankImporterTests.swift in Sources */,
+				54BE7564E5E962AA96AFA32D /* TripPulseTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -618,6 +652,12 @@
 				CB883A121E2E2A974F68FD82 /* TripAssistant.swift in Sources */,
 				9A2308511C3A70524459B968 /* EstimateAccuracy.swift in Sources */,
 				AEE8246E507FF477F5D21329 /* TripActualsViews.swift in Sources */,
+				E8CF2FAB845C690889E9EB55 /* BankDataSource.swift in Sources */,
+				5000714DA1EFB9676B75B160 /* DemoBank.swift in Sources */,
+				5B7EB6F6C9C52789FB96D342 /* BankImporter.swift in Sources */,
+				92AAAFE74D76E50BD1200B48 /* BankConnection.swift in Sources */,
+				318EB1692DB5C4F31668199E /* TripPulse.swift in Sources */,
+				0D7A07C289BAC1B95CEB4156 /* BankConnectionView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
