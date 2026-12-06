@@ -130,7 +130,9 @@ Issues and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) fi
 
 ## License
 
-Monetic doesn't have an open-source license yet, so all rights are reserved for now. A license will be added before the code is opened for reuse.
+Monetic is open source under the [Apache License 2.0](LICENSE). Copyright 2026 Tony Patrick.
+
+The license covers the code, not the brand: the name "Monetic", the logo and the app icon are trademarks, so forks need their own name and icon. See [NOTICE](NOTICE). The bundled per diem data is U.S. government work in the public domain.
 
 ## Acknowledgements
 

@@ -1,0 +1,12 @@
+Monetic
+Copyright 2026 Tony Patrick
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Trademarks: The name "Monetic", the Monetic logo and the app icon are
+trademarks of Tony Patrick. The Apache License does not grant permission to
+use them (Section 6). Forks must use a different name and icon.
+
+Data: The per diem rates in Monetic/Resources/cost-data.json come from the
+U.S. Department of State and the U.S. General Services Administration. As
+works of the U.S. government they are in the public domain (17 U.S.C. 105).
